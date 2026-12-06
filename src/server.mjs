@@ -140,10 +140,10 @@ function renderHtmlStatus() {
   </style>
 </head>
 <body>
-  <h1>📱 Monitor de Bajas de Precio — Chile + ✈️ Vuelos</h1>
+  <h1>✈️ Monitor de Bajas de Precio — Vuelos Chile</h1>
   <p>
     <strong>Último chequeo:</strong> ${escapeHtml(updated)} (chequeo #${runCount})<br>
-    <strong>Intervalo:</strong> productos cada ${CHECK_INTERVAL_SECONDS}s · vuelos cada ${Number(
+    <strong>Intervalo de vuelos:</strong> cada ${Number(
     process.env.FLIGHT_CHECK_INTERVAL_MINUTES || 30
   )} min |
     <strong>Canales de alerta:</strong> ${channels.length ? escapeHtml(channels.join(", ")) : "ninguno configurado"}
@@ -152,8 +152,7 @@ function renderHtmlStatus() {
   ${dealCards || flightDealCards ? `${dealCards}${flightDealCards}` : "<p>No hay bajas confirmadas bajo umbral en el último chequeo.</p>"}
   <h2>✈️ Vuelos monitoreados</h2>
   ${flightSections || "<p>Cargando vuelos...</p>"}
-  <h2>📊 Comparativa por tienda y almacenamiento</h2>
-  ${sections || "<p>Cargando...</p>"}
+  ${sections ? `<h2>📊 Comparativa por tienda y almacenamiento</h2>${sections}` : ""}
 </body>
 </html>`;
 }

@@ -379,6 +379,9 @@ function deduplicateListings(listings) {
 }
 
 export async function fetchAllListings() {
+  if (TARGET_PHONES.length === 0) {
+    return { perPhone: [], errors: [] };
+  }
   const errors = [];
   let storeMap = new Map();
   try {
