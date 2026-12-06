@@ -93,6 +93,15 @@ async function sendNtfy(deal) {
   });
 }
 
+function getPublicBaseUrl(override = "") {
+  return (override || process.env.RENDER_EXTERNAL_URL || "https://chile-phone-price-monitor.onrender.com").replace(/\/+$/, "");
+}
+
+function getDashboardUrlForDeal(deal, baseOverride = "") {
+  const base = getPublicBaseUrl(baseOverride);
+  return deal?.discordWebhookEnv === "DISCORD_WEBHOOK_WAYU" ? `${base}/pancho` : `${base}/`;
+}
+
 export async function sendTestNotification(serviceUrl = "", target = "default") {
   const channels = getConfiguredChannels();
   if (channels.length === 0) {
@@ -100,13 +109,11 @@ export async function sendTestNotification(serviceUrl = "", target = "default") 
   }
   const errors = [];
   const isWayu = target === "wayu";
+  const base = getPublicBaseUrl(serviceUrl);
+  const dashboardUrl = isWayu ? `${base}/pancho` : `${base}/`;
   const summaryText = isWayu
-    ? `✅ Canal Wayu conectado.\nMonitoreando: Cuchillo Santoku Pakka Tokai (< $19.990), Pesa Madera Wayu (< $14.235) y Delantal Premium Ajustable Wayu (< $19.990).${
-        serviceUrl ? `\nDashboard: ${serviceUrl}` : ""
-      }`
-    : `✅ Monitor de Precios Chile activo.\nMonitoreando vuelos: Santiago (SCL) ↔ Madrid (MAD) junio 2027 (3 semanas, < $700.000).${
-        serviceUrl ? `\nDashboard: ${serviceUrl}` : ""
-      }`;
+    ? `✅ Canal Wayu conectado.\nMonitoreando: Cuchillo Santoku Pakka Tokai (< $19.990), Pesa Madera Wayu (< $14.235) y Delantal Premium Ajustable Wayu (< $19.990).\nDashboard: ${dashboardUrl}`
+    : `✅ Monitor de Precios Chile activo.\nMonitoreando vuelos: Santiago (SCL) ↔ Madrid (MAD) junio 2027 (3 semanas, < $700.000).\nDashboard: ${dashboardUrl}`;
 
   const discordUrl = isWayu
     ? process.env.DISCORD_WEBHOOK_WAYU
@@ -119,7 +126,7 @@ export async function sendTestNotification(serviceUrl = "", target = "default") 
         body: summaryText,
         priority: "default",
         tags: "white_check_mark,iphone",
-        clickUrl: serviceUrl
+        clickUrl: dashboardUrl
       });
     } catch (e) {
       errors.push(`ntfy: ${e.message}`);
@@ -137,8 +144,8 @@ export async function sendTestNotification(serviceUrl = "", target = "default") 
             : "🔔 **Prueba de conexión — Monitor de Precios Chile**",
           embeds: [
             {
-              title: isWayu ? "Monitor Wayu activo 24/7 en Render" : "Monitor activo 24/7 en Render",
-              url: serviceUrl || undefined,
+              title: isWayu ? "Monitor Wayu activo 24/7 en Render" : "Monitor de Vuelos activo 24/7 en Render",
+              url: dashboardUrl,
               description: summaryText,
               color: isWayu ? 0xf59e0b : 0x3b82f6,
               timestamp: new Date().toISOString()
@@ -199,6 +206,7 @@ function resolveDiscordWebhookForDeal(deal) {
 async function sendDiscord(deal) {
   const webhookUrl = resolveDiscordWebhookForDeal(deal);
   if (!webhookUrl) return;
+  const dashboardUrl = getDashboardUrlForDeal(deal);
   const res = await fetch(webhookUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -219,7 +227,8 @@ async function sendDiscord(deal) {
             },
             { name: "Medio de pago", value: deal.paymentMethod, inline: true },
             { name: "Capacidad / Color", value: `${deal.capacity} / ${deal.color}`, inline: true },
-            { name: "Stock", value: deal.stockNote, inline: true }
+            { name: "Stock", value: deal.stockNote, inline: true },
+            { name: "Dashboard", value: `[Ver monitor](${dashboardUrl})`, inline: false }
           ],
           footer: { text: `Fuente: ${deal.source}` },
           timestamp: new Date().toISOString()
@@ -262,6 +271,7 @@ export function filterNewOrLowerFlightDeals(deals, { force = false } = {}) {
 }
 
 async function sendDiscordFlight(deal) {
+  const dashboardUrl = `${getPublicBaseUrl()}/`;
   const res = await fetch(process.env.DISCORD_WEBHOOK_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -278,7 +288,8 @@ async function sendDiscordFlight(deal) {
             { name: "Duración", value: deal.duration || "Ver en Google Flights", inline: true },
             { name: "Precio ida y vuelta", value: formatCLP(deal.price), inline: true },
             { name: "Umbral", value: formatCLP(deal.referencePrice), inline: true },
-            { name: "Ahorro", value: `-${formatCLP(deal.savingsClp)} (-${deal.savingsPct.toFixed(1)}%)`, inline: true }
+            { name: "Ahorro", value: `-${formatCLP(deal.savingsClp)} (-${deal.savingsPct.toFixed(1)}%)`, inline: true },
+            { name: "Dashboard", value: `[Ver monitor de vuelos](${dashboardUrl})`, inline: false }
           ],
           footer: { text: "Fuente: Google Flights (CLP)" },
           timestamp: new Date().toISOString()
