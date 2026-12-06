@@ -40,54 +40,30 @@ function escapeHtml(str = "") {
     .replace(/"/g, "&quot;");
 }
 
-function renderHtmlStatus() {
-  const channels = getConfiguredChannels();
+function renderHtmlLayout(title, bodyHtml) {
+  return `<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>${escapeHtml(title)}</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 1080px; margin: 24px auto; padding: 0 16px; color: #111827; }
+    table { width: 100%; border-collapse: collapse; margin: 10px 0 28px; font-size: 14px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e5e7eb; }
+    th { background: #f9fafb; }
+  </style>
+</head>
+<body>
+  ${bodyHtml}
+</body>
+</html>`;
+}
+
+function renderFlightsHtml() {
   const updated = lastResult
     ? new Date(lastResult.finishedAt).toLocaleString("es-CL", { timeZone: "America/Santiago" })
     : "Ejecutando primer chequeo...";
-
-  const sections = (lastResult?.summaryByPhone || [])
-    .map((s) => {
-      const rows = (s.optionsByStoreAndCapacity || [])
-        .slice(0, 12)
-        .map(
-          (o) => `
-          <tr>
-            <td><strong>${escapeHtml(o.store)}</strong></td>
-            <td>${escapeHtml(o.capacity)}</td>
-            <td>${escapeHtml(o.color)}</td>
-            <td><strong>${formatCLP(o.specificPrice)}</strong><br><small>${escapeHtml(o.paymentLabel)}</small></td>
-            <td>${formatCLP(o.anyPaymentPrice)}</td>
-            <td><a href="${escapeHtml(o.url)}" target="_blank" rel="noreferrer">Ir a tienda</a></td>
-          </tr>`
-        )
-        .join("");
-
-      return `
-        <h3>📱 ${escapeHtml(s.name)} <small>(${s.listingsCount} ofertas · capacidades: ${escapeHtml(
-        s.capacitiesFound.join(", ")
-      )})</small></h3>
-        <p><small>Umbral alerta: &lt; ${formatCLP(s.thresholds.specificPaymentMax)} (medio específico) / &lt; ${formatCLP(
-        s.thresholds.anyPaymentMax
-      )} (todo medio)</small></p>
-        <table>
-          <thead><tr><th>Tienda</th><th>Capacidad</th><th>Color</th><th>Mejor precio</th><th>Todo medio</th><th>Link</th></tr></thead>
-          <tbody>${rows || "<tr><td colspan='6'>Sin resultados</td></tr>"}</tbody>
-        </table>`;
-    })
-    .join("");
-
-  const dealCards = (lastResult?.deals || [])
-    .map(
-      (d) => `
-      <div style="border:1px solid #10b981;border-radius:8px;padding:12px;margin-bottom:10px;background:#ecfdf5">
-        <strong>${escapeHtml(d.phoneName)} (${escapeHtml(d.capacity)})</strong> — <strong style="color:#047857">${formatCLP(d.dealPrice)}</strong>
-        (ahorro -${formatCLP(d.savingsClp)} / -${d.savingsPct.toFixed(1)}%)<br>
-        Tienda: <strong>${escapeHtml(d.store)}</strong> | Pago: ${escapeHtml(d.paymentMethod)} | Color: ${escapeHtml(d.color)}<br>
-        Stock: ${escapeHtml(d.stockNote)} | <a href="${escapeHtml(d.url)}" target="_blank" rel="noreferrer">Ver publicación</a>
-      </div>`
-    )
-    .join("");
 
   const flightSections = (lastResult?.flights?.summaries || [])
     .map((f) => {
@@ -126,35 +102,75 @@ function renderHtmlStatus() {
     )
     .join("");
 
-  return `<!doctype html>
-<html lang="es">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Monitor de Precios Chile</title>
-  <style>
-    body { font-family: system-ui, -apple-system, sans-serif; max-width: 1080px; margin: 24px auto; padding: 0 16px; color: #111827; }
-    table { width: 100%; border-collapse: collapse; margin: 10px 0 28px; font-size: 14px; }
-    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e5e7eb; }
-    th { background: #f9fafb; }
-  </style>
-</head>
-<body>
-  <h1>✈️ Monitor de Bajas de Precio — Vuelos Chile</h1>
-  <p>
-    <strong>Último chequeo:</strong> ${escapeHtml(updated)} (chequeo #${runCount})<br>
-    <strong>Intervalo de vuelos:</strong> cada ${Number(
-    process.env.FLIGHT_CHECK_INTERVAL_MINUTES || 30
-  )} min |
-    <strong>Canales de alerta:</strong> ${channels.length ? escapeHtml(channels.join(", ")) : "ninguno configurado"}
-  </p>
-  <h2>🚨 Alertas activas bajo umbral</h2>
-  ${dealCards || flightDealCards ? `${dealCards}${flightDealCards}` : "<p>No hay bajas confirmadas bajo umbral en el último chequeo.</p>"}
-  <h2>✈️ Vuelos monitoreados</h2>
-  ${flightSections || "<p>Cargando vuelos...</p>"}
-  ${sections ? `<h2>📊 Comparativa por tienda y almacenamiento</h2>${sections}` : ""}
-</body>
-</html>`;
+  return renderHtmlLayout(
+    "Monitor de Vuelos — Chile",
+    `<h1>✈️ Monitor de Bajas de Precio — Vuelos Chile</h1>
+    <p>
+      <strong>Último chequeo:</strong> ${escapeHtml(updated)} (chequeo #${runCount})<br>
+      <strong>Intervalo de vuelos:</strong> cada ${Number(process.env.FLIGHT_CHECK_INTERVAL_MINUTES || 30)} min
+    </p>
+    <h2>🚨 Alertas de vuelos activas bajo umbral</h2>
+    ${flightDealCards || "<p>No hay bajas de pasajes confirmadas bajo umbral en el último chequeo.</p>"}
+    <h2>✈️ Vuelos monitoreados</h2>
+    ${flightSections || "<p>Cargando vuelos...</p>"}`
+  );
+}
+
+function renderPanchoHtml() {
+  const updated = lastResult
+    ? new Date(lastResult.finishedAt).toLocaleString("es-CL", { timeZone: "America/Santiago" })
+    : "Ejecutando primer chequeo...";
+
+  const sections = (lastResult?.summaryByPhone || [])
+    .map((s) => {
+      const rows = (s.optionsByStoreAndCapacity || [])
+        .slice(0, 12)
+        .map(
+          (o) => `
+          <tr>
+            <td><strong>${escapeHtml(o.store)}</strong></td>
+            <td><strong>${formatCLP(o.specificPrice)}</strong><br><small>${escapeHtml(o.paymentLabel)}</small></td>
+            <td>${formatCLP(o.anyPaymentPrice)}</td>
+            <td><small>${escapeHtml(o.source)}</small></td>
+            <td><a href="${escapeHtml(o.url)}" target="_blank" rel="noreferrer">Ir a tienda</a></td>
+          </tr>`
+        )
+        .join("");
+
+      return `
+        <h3>🔪 ${escapeHtml(s.name)} <small>(${s.listingsCount} ofertas)</small></h3>
+        <p><small>Umbral alerta: &lt; ${formatCLP(s.thresholds.specificPaymentMax)}</small></p>
+        <table>
+          <thead><tr><th>Tienda</th><th>Mejor precio</th><th>Todo medio</th><th>Fuente</th><th>Link</th></tr></thead>
+          <tbody>${rows || "<tr><td colspan='5'>Sin resultados</td></tr>"}</tbody>
+        </table>`;
+    })
+    .join("");
+
+  const dealCards = (lastResult?.deals || [])
+    .map(
+      (d) => `
+      <div style="border:1px solid #10b981;border-radius:8px;padding:12px;margin-bottom:10px;background:#ecfdf5">
+        <strong>${escapeHtml(d.phoneName)}</strong> — <strong style="color:#047857">${formatCLP(d.dealPrice)}</strong>
+        (ahorro -${formatCLP(d.savingsClp)} / -${d.savingsPct.toFixed(1)}%)<br>
+        Tienda: <strong>${escapeHtml(d.store)}</strong> | Pago: ${escapeHtml(d.paymentMethod)}<br>
+        Stock: ${escapeHtml(d.stockNote)} | <a href="${escapeHtml(d.url)}" target="_blank" rel="noreferrer">Ver publicación</a>
+      </div>`
+    )
+    .join("");
+
+  return renderHtmlLayout(
+    "Monitor Wayu — Pancho",
+    `<h1>🔪 Monitor de Precios Wayu</h1>
+    <p>
+      <strong>Último chequeo:</strong> ${escapeHtml(updated)} (chequeo #${runCount})<br>
+      <strong>Intervalo:</strong> cada ${CHECK_INTERVAL_SECONDS}s
+    </p>
+    <h2>🚨 Alertas Wayu activas bajo umbral</h2>
+    ${dealCards || "<p>No hay bajas de Wayu confirmadas bajo umbral en el último chequeo.</p>"}
+    <h2>📊 Comparativa por tienda</h2>
+    ${sections || "<p>Cargando productos Wayu...</p>"}`
+  );
 }
 
 const server = http.createServer(async (req, res) => {
@@ -207,8 +223,14 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (url.pathname === "/pancho" || url.pathname === "/pancho/") {
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    res.end(renderPanchoHtml());
+    return;
+  }
+
   res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-  res.end(renderHtmlStatus());
+  res.end(renderFlightsHtml());
 });
 
 server.listen(PORT, () => {
