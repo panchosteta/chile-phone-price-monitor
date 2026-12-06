@@ -200,7 +200,8 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     const publicBase = process.env.RENDER_EXTERNAL_URL || `https://${req.headers.host || ""}`;
-    const result = await sendTestNotification(publicBase);
+    const target = url.searchParams.get("target") || "default";
+    const result = await sendTestNotification(publicBase, target);
     res.writeHead(result.ok ? 200 : 500, { "Content-Type": "application/json" });
     res.end(JSON.stringify(result, null, 2));
     return;

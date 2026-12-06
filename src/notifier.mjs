@@ -47,6 +47,7 @@ export function getConfiguredChannels() {
   if (process.env.NTFY_TOPIC) channels.push("ntfy");
   if (process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID) channels.push("telegram");
   if (process.env.DISCORD_WEBHOOK_URL) channels.push("discord");
+  if (process.env.DISCORD_WEBHOOK_WAYU) channels.push("discord-wayu");
   if (process.env.WEBHOOK_URL) channels.push("webhook");
   return channels;
 }
@@ -92,17 +93,26 @@ async function sendNtfy(deal) {
   });
 }
 
-export async function sendTestNotification(serviceUrl = "") {
+export async function sendTestNotification(serviceUrl = "", target = "default") {
   const channels = getConfiguredChannels();
   if (channels.length === 0) {
     return { ok: false, channels, error: "No hay canales configurados" };
   }
   const errors = [];
-  const summaryText = `✅ Monitor de Precios Chile activo.\nMonitoreando solo vuelos: Santiago (SCL) ↔ Madrid (MAD) junio 2027 (3 semanas, < $700.000).${
-    serviceUrl ? `\nDashboard: ${serviceUrl}` : ""
-  }`;
+  const isWayu = target === "wayu";
+  const summaryText = isWayu
+    ? `✅ Canal Wayu conectado.\nMonitoreando: Cuchillo Santoku Pakka Tokai (< $19.990), Pesa Madera Wayu (< $14.235) y Delantal Premium Ajustable Wayu (< $19.990).${
+        serviceUrl ? `\nDashboard: ${serviceUrl}` : ""
+      }`
+    : `✅ Monitor de Precios Chile activo.\nMonitoreando vuelos: Santiago (SCL) ↔ Madrid (MAD) junio 2027 (3 semanas, < $700.000).${
+        serviceUrl ? `\nDashboard: ${serviceUrl}` : ""
+      }`;
 
-  if (process.env.NTFY_TOPIC) {
+  const discordUrl = isWayu
+    ? process.env.DISCORD_WEBHOOK_WAYU
+    : process.env.DISCORD_WEBHOOK_URL;
+
+  if (!isWayu && process.env.NTFY_TOPIC) {
     try {
       await sendNtfyRaw({
         title: "Prueba Monitor Precios Chile",
@@ -116,19 +126,21 @@ export async function sendTestNotification(serviceUrl = "") {
     }
   }
 
-  if (process.env.DISCORD_WEBHOOK_URL) {
+  if (discordUrl) {
     try {
-      const res = await fetch(process.env.DISCORD_WEBHOOK_URL, {
+      const res = await fetch(discordUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          content: "🔔 **Prueba de conexión — Monitor de Precios Chile**",
+          content: isWayu
+            ? "🔪 **Prueba de conexión — Monitor Wayu Chile**"
+            : "🔔 **Prueba de conexión — Monitor de Precios Chile**",
           embeds: [
             {
-              title: "Monitor activo 24/7 en Render",
+              title: isWayu ? "Monitor Wayu activo 24/7 en Render" : "Monitor activo 24/7 en Render",
               url: serviceUrl || undefined,
               description: summaryText,
-              color: 0x3b82f6,
+              color: isWayu ? 0xf59e0b : 0x3b82f6,
               timestamp: new Date().toISOString()
             }
           ]
@@ -141,7 +153,7 @@ export async function sendTestNotification(serviceUrl = "") {
     }
   }
 
-  if (process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID) {
+  if (!isWayu && process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID) {
     try {
       const res = await fetch(
         `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`,
@@ -158,7 +170,7 @@ export async function sendTestNotification(serviceUrl = "") {
     }
   }
 
-  return { ok: errors.length === 0, channels, errors };
+  return { ok: errors.length === 0, target, channels, errors };
 }
 
 async function sendTelegram(deal) {
@@ -177,8 +189,17 @@ async function sendTelegram(deal) {
   if (!res.ok) throw new Error(`Telegram HTTP ${res.status}: ${await res.text()}`);
 }
 
+function resolveDiscordWebhookForDeal(deal) {
+  if (deal?.discordWebhookEnv) {
+    return process.env[deal.discordWebhookEnv] || "";
+  }
+  return process.env.DISCORD_WEBHOOK_URL || "";
+}
+
 async function sendDiscord(deal) {
-  const res = await fetch(process.env.DISCORD_WEBHOOK_URL, {
+  const webhookUrl = resolveDiscordWebhookForDeal(deal);
+  if (!webhookUrl) return;
+  const res = await fetch(webhookUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -342,7 +363,7 @@ export async function notifyDeals(deals) {
     if (process.env.NTFY_TOPIC) tasks.push(["ntfy", sendNtfy(deal)]);
     if (process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID)
       tasks.push(["telegram", sendTelegram(deal)]);
-    if (process.env.DISCORD_WEBHOOK_URL) tasks.push(["discord", sendDiscord(deal)]);
+    if (resolveDiscordWebhookForDeal(deal)) tasks.push(["discord", sendDiscord(deal)]);
     if (process.env.WEBHOOK_URL) tasks.push(["webhook", sendGenericWebhook(deal)]);
 
     const results = await Promise.allSettled(tasks.map(([, p]) => p));

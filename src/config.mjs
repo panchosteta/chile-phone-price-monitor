@@ -1,4 +1,74 @@
-export const TARGET_PHONES = [];
+export const TARGET_PHONES = [
+  {
+    id: "wayu-santoku-pakka-tokai",
+    name: "Wayu — Cuchillo Santoku Pakka Tokai",
+    kind: "home",
+    fixedCapacity: "Estándar",
+    skipSoloTodo: true,
+    discordWebhookEnv: "DISCORD_WEBHOOK_WAYU",
+    thresholds: {
+      specificPaymentMax: 19990,
+      anyPaymentMax: 19990
+    },
+    minPlausiblePrice: 5000,
+    soloTodoSearches: [],
+    directSearches: ["cuchillo santoku pakka tokai"],
+    knastaSearches: ["santoku pakka tokai", "cuchillo santoku pakka tokai wayu"],
+    matchesTitle(text) {
+      const s = normalize(text);
+      return /\bsantoku\b/.test(s) && /\bpakka\b/.test(s) && /\btokai\b/.test(s);
+    }
+  },
+  {
+    id: "wayu-pesa-madera",
+    name: "Wayu — Pesa Madera (Balanza Cocina)",
+    kind: "home",
+    fixedCapacity: "5 kg",
+    skipSoloTodo: true,
+    discordWebhookEnv: "DISCORD_WEBHOOK_WAYU",
+    thresholds: {
+      specificPaymentMax: 14235,
+      anyPaymentMax: 14235
+    },
+    minPlausiblePrice: 5000,
+    soloTodoSearches: [],
+    directSearches: ["pesa madera wayu"],
+    knastaSearches: ["pesa madera wayu", "balanza peso madera wayu"],
+    matchesTitle(text) {
+      const s = normalize(text);
+      return (
+        /\bwayu\b/.test(s) &&
+        /\b(pesa|balanza|peso)\b/.test(s) &&
+        /\bmadera\b/.test(s)
+      );
+    }
+  },
+  {
+    id: "wayu-delantal-premium-ajustable",
+    name: "Wayu — Delantal Premium Ajustable",
+    kind: "home",
+    fixedCapacity: "Estándar",
+    skipSoloTodo: true,
+    discordWebhookEnv: "DISCORD_WEBHOOK_WAYU",
+    thresholds: {
+      specificPaymentMax: 19990,
+      anyPaymentMax: 19990
+    },
+    minPlausiblePrice: 5000,
+    soloTodoSearches: [],
+    directSearches: ["delantal premium ajustable wayu"],
+    knastaSearches: ["delantal premium ajustable wayu"],
+    matchesTitle(text) {
+      const s = normalize(text);
+      return (
+        /\bwayu\b/.test(s) &&
+        /\bdelantal\b/.test(s) &&
+        /\bpremium\b/.test(s) &&
+        /\bajustable\b/.test(s)
+      );
+    }
+  }
+];
 
 export const PRIORITY_STORES = [
   /falabella/i,

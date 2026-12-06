@@ -394,7 +394,9 @@ export async function fetchAllListings() {
     TARGET_PHONES.map(async (phone) => {
       const results = [];
       const [stRes, knRes, dirRes] = await Promise.allSettled([
-        storeMap.size > 0 ? fetchSoloTodoForPhone(phone, storeMap) : Promise.resolve([]),
+        !phone.skipSoloTodo && storeMap.size > 0
+          ? fetchSoloTodoForPhone(phone, storeMap)
+          : Promise.resolve([]),
         fetchKnastaForPhone(phone),
         fetchAllDirectForPhone(phone)
       ]);
@@ -423,7 +425,12 @@ export async function fetchAllListings() {
 
       // Refresh live prices directly on product pages of direct-accessible stores (Hites, Notebooksya!, Cintegral, OPC Store)
       await refreshDirectProductPrices(phone, deduped);
-      const inStock = deduped.filter((l) => l.stockConfirmed !== false);
+      const inStock = deduped
+        .filter((l) => l.stockConfirmed !== false)
+        .map((l) => ({
+          ...l,
+          discordWebhookEnv: phone.discordWebhookEnv || null
+        }));
       inStock.sort((a, b) => a.specificPrice - b.specificPrice);
 
       return { phone, listings: inStock };

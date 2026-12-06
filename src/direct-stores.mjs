@@ -58,10 +58,11 @@ async function fetchDirect(url, timeoutMs = 9000) {
 }
 
 function getDirectSearchTerms(phone) {
+  if (phone.directSearches?.length) return phone.directSearches;
   if (phone.id === "galaxy-z-fold-8") return ["galaxy z fold 8"];
   if (phone.id === "rx-9060-xt-16gb") return ["rx 9060 xt 16gb"];
   if (phone.id === "rx-9060-xt-8gb") return ["rx 9060 xt 8gb"];
-  return [phone.soloTodoSearches[0]];
+  return phone.soloTodoSearches?.length ? [phone.soloTodoSearches[0]] : phone.knastaSearches.slice(0, 1);
 }
 
 // Serialize heavy Paris fetches (~4 MB HTML each) so Render Free 0.1 CPU never times out
