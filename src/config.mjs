@@ -1,8 +1,49 @@
 export const TARGET_PHONES = [
   {
+    id: "xiaomi-18-pro-max",
+    name: "Xiaomi 18 Pro Max",
+    kind: "phone",
+    dashboardGroup: "main",
+    soloTodoCategoryId: 6,
+    discordWebhookEnv: "DISCORD_WEBHOOK_URL",
+    thresholds: {
+      specificPaymentMax: 1300000,
+      anyPaymentMax: 1300000
+    },
+    minPlausiblePrice: 500000,
+    soloTodoSearches: ["Xiaomi 18 Pro Max"],
+    directSearches: ["xiaomi 18 pro max"],
+    knastaSearches: ["xiaomi 18 pro max"],
+    matchesTitle(text) {
+      const s = normalize(text);
+      return /\bxiaomi\s*18\s*pro\s*max\b/.test(s);
+    }
+  },
+  {
+    id: "xiaomi-18-pro",
+    name: "Xiaomi 18 Pro",
+    kind: "phone",
+    dashboardGroup: "main",
+    soloTodoCategoryId: 6,
+    discordWebhookEnv: "DISCORD_WEBHOOK_URL",
+    thresholds: {
+      specificPaymentMax: 1300000,
+      anyPaymentMax: 1300000
+    },
+    minPlausiblePrice: 500000,
+    soloTodoSearches: ["Xiaomi 18 Pro"],
+    directSearches: ["xiaomi 18 pro"],
+    knastaSearches: ["xiaomi 18 pro"],
+    matchesTitle(text) {
+      const s = normalize(text);
+      return /\bxiaomi\s*18\s*pro\b/.test(s) && !/\bpro\s*max\b/.test(s);
+    }
+  },
+  {
     id: "wayu-santoku-pakka-tokai",
     name: "Wayu — Cuchillo Santoku Pakka Tokai",
     kind: "home",
+    dashboardGroup: "pancho",
     fixedCapacity: "Estándar",
     skipSoloTodo: true,
     discordWebhookEnv: "DISCORD_WEBHOOK_WAYU",
@@ -23,6 +64,7 @@ export const TARGET_PHONES = [
     id: "wayu-pesa-madera",
     name: "Wayu — Pesa Madera (Balanza Cocina)",
     kind: "home",
+    dashboardGroup: "pancho",
     fixedCapacity: "5 kg",
     skipSoloTodo: true,
     discordWebhookEnv: "DISCORD_WEBHOOK_WAYU",
@@ -47,6 +89,7 @@ export const TARGET_PHONES = [
     id: "wayu-delantal-premium-ajustable",
     name: "Wayu — Delantal Premium Ajustable",
     kind: "home",
+    dashboardGroup: "pancho",
     fixedCapacity: "Estándar",
     skipSoloTodo: true,
     discordWebhookEnv: "DISCORD_WEBHOOK_WAYU",

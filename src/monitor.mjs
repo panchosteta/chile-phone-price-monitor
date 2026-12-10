@@ -5,6 +5,7 @@ import { checkFlights } from "./flights.mjs";
 import {
   filterNewOrLowerDeals,
   filterNewOrLowerFlightDeals,
+  markDealsAlerted,
   notifyDeals,
   notifyFlightDeals,
   getConfiguredChannels
@@ -61,7 +62,12 @@ function buildStoreCapacityOptions(listings) {
   return [...bestByBucket.values()].sort((a, b) => a.specificPrice - b.specificPrice);
 }
 
-export async function runMonitorCycle({ notify = true, forceNotify = false, forceFlights = false } = {}) {
+export async function runMonitorCycle({
+  notify = true,
+  forceNotify = false,
+  forceFlights = false,
+  seedHistoryOnly = false
+} = {}) {
   const startedAt = new Date();
   const [{ perPhone, errors: fetchErrors }, flightRes] = await Promise.all([
     fetchAllListings(),
@@ -73,14 +79,19 @@ export async function runMonitorCycle({ notify = true, forceNotify = false, forc
   let notificationResult = { sent: 0, channels: getConfiguredChannels(), errors: [] };
   let flightNotifyResult = { sent: 0, channels: getConfiguredChannels(), errors: [] };
 
-  const dealsToNotify = notify ? filterNewOrLowerDeals(deals, { force: forceNotify }) : [];
-  const flightsToNotify = notify ? filterNewOrLowerFlightDeals(flightDeals, { force: forceNotify }) : [];
+  if (seedHistoryOnly) {
+    // Record currently active deals silently so startup/deploys don't spam Discord
+    if (deals.length > 0) markDealsAlerted(deals);
+  } else {
+    const dealsToNotify = notify ? filterNewOrLowerDeals(deals, { force: forceNotify }) : [];
+    const flightsToNotify = notify ? filterNewOrLowerFlightDeals(flightDeals, { force: forceNotify }) : [];
 
-  if (notify && dealsToNotify.length > 0) {
-    notificationResult = await notifyDeals(dealsToNotify);
-  }
-  if (notify && flightsToNotify.length > 0) {
-    flightNotifyResult = await notifyFlightDeals(flightsToNotify);
+    if (notify && dealsToNotify.length > 0) {
+      notificationResult = await notifyDeals(dealsToNotify);
+    }
+    if (notify && flightsToNotify.length > 0) {
+      flightNotifyResult = await notifyFlightDeals(flightsToNotify);
+    }
   }
 
   const summaryByPhone = perPhone.map(({ phone, listings }) => {
@@ -94,6 +105,7 @@ export async function runMonitorCycle({ notify = true, forceNotify = false, forc
     return {
       id: phone.id,
       name: phone.name,
+      dashboardGroup: phone.dashboardGroup || "main",
       thresholds: phone.thresholds,
       listingsCount: listings.length,
       capacitiesFound,

@@ -429,7 +429,8 @@ export async function fetchAllListings() {
         .filter((l) => l.stockConfirmed !== false)
         .map((l) => ({
           ...l,
-          discordWebhookEnv: phone.discordWebhookEnv || null
+          discordWebhookEnv: phone.discordWebhookEnv || null,
+          dashboardGroup: phone.dashboardGroup || "main"
         }));
       inStock.sort((a, b) => a.specificPrice - b.specificPrice);
 

@@ -11,13 +11,13 @@ let lastResult = null;
 let isRunning = false;
 let runCount = 0;
 
-async function executeCycle(trigger = "interval", { forceNotify = false } = {}) {
+async function executeCycle(trigger = "interval", { forceNotify = false, seedHistoryOnly = false } = {}) {
   if (isRunning) {
     return { skipped: true, reason: "check_already_in_progress", lastResult };
   }
   isRunning = true;
   try {
-    const res = await runMonitorCycle({ notify: true, forceNotify });
+    const res = await runMonitorCycle({ notify: true, forceNotify, seedHistoryOnly });
     runCount += 1;
     lastResult = { ...res, trigger, runCount };
     console.log(
@@ -60,10 +60,62 @@ function renderHtmlLayout(title, bodyHtml) {
 </html>`;
 }
 
+function renderProductSections(items = [], icon = "📱") {
+  return items
+    .map((s) => {
+      const rows = (s.optionsByStoreAndCapacity || [])
+        .slice(0, 12)
+        .map(
+          (o) => `
+          <tr>
+            <td><strong>${escapeHtml(o.store)}</strong></td>
+            <td>${escapeHtml(o.capacity)}</td>
+            <td><strong>${formatCLP(o.specificPrice)}</strong><br><small>${escapeHtml(o.paymentLabel)}</small></td>
+            <td>${formatCLP(o.anyPaymentPrice)}</td>
+            <td><small>${escapeHtml(o.source)}</small></td>
+            <td><a href="${escapeHtml(o.url)}" target="_blank" rel="noreferrer">Ir a tienda</a></td>
+          </tr>`
+        )
+        .join("");
+
+      return `
+        <h3>${icon} ${escapeHtml(s.name)} <small>(${s.listingsCount} ofertas)</small></h3>
+        <p><small>Umbral alerta: &lt; ${formatCLP(s.thresholds.specificPaymentMax)} (medio específico) / &lt; ${formatCLP(
+        s.thresholds.anyPaymentMax
+      )} (todo medio)</small></p>
+        <table>
+          <thead><tr><th>Tienda</th><th>Capacidad</th><th>Mejor precio</th><th>Todo medio</th><th>Fuente</th><th>Link</th></tr></thead>
+          <tbody>${rows || "<tr><td colspan='6'>Sin resultados</td></tr>"}</tbody>
+        </table>`;
+    })
+    .join("");
+}
+
+function renderDealCards(deals = []) {
+  return deals
+    .map(
+      (d) => `
+      <div style="border:1px solid #10b981;border-radius:8px;padding:12px;margin-bottom:10px;background:#ecfdf5">
+        <strong>${escapeHtml(d.phoneName)} (${escapeHtml(d.capacity)})</strong> — <strong style="color:#047857">${formatCLP(d.dealPrice)}</strong>
+        (ahorro -${formatCLP(d.savingsClp)} / -${d.savingsPct.toFixed(1)}%)<br>
+        Tienda: <strong>${escapeHtml(d.store)}</strong> | Pago: ${escapeHtml(d.paymentMethod)}<br>
+        Stock: ${escapeHtml(d.stockNote)} | <a href="${escapeHtml(d.url)}" target="_blank" rel="noreferrer">Ver publicación</a>
+      </div>`
+    )
+    .join("");
+}
+
 function renderFlightsHtml() {
   const updated = lastResult
     ? new Date(lastResult.finishedAt).toLocaleString("es-CL", { timeZone: "America/Santiago" })
     : "Ejecutando primer chequeo...";
+
+  const mainProducts = (lastResult?.summaryByPhone || []).filter(
+    (s) => (s.dashboardGroup || "main") === "main"
+  );
+  const mainDeals = (lastResult?.deals || []).filter(
+    (d) => (d.dashboardGroup || "main") === "main"
+  );
 
   const flightSections = (lastResult?.flights?.summaries || [])
     .map((f) => {
@@ -102,17 +154,21 @@ function renderFlightsHtml() {
     )
     .join("");
 
+  const mainProductSections = renderProductSections(mainProducts, "📱");
+  const mainDealCards = renderDealCards(mainDeals);
+
   return renderHtmlLayout(
-    "Monitor de Vuelos — Chile",
-    `<h1>✈️ Monitor de Bajas de Precio — Vuelos Chile</h1>
+    "Monitor de Vuelos y Equipos — Chile",
+    `<h1>✈️ Monitor de Vuelos + 📱 Xiaomi 18 Pro / Pro Max</h1>
     <p>
       <strong>Último chequeo:</strong> ${escapeHtml(updated)} (chequeo #${runCount})<br>
-      <strong>Intervalo de vuelos:</strong> cada ${Number(process.env.FLIGHT_CHECK_INTERVAL_MINUTES || 30)} min
+      <strong>Intervalo:</strong> equipos cada ${CHECK_INTERVAL_SECONDS}s · vuelos cada ${Number(process.env.FLIGHT_CHECK_INTERVAL_MINUTES || 30)} min
     </p>
-    <h2>🚨 Alertas de vuelos activas bajo umbral</h2>
-    ${flightDealCards || "<p>No hay bajas de pasajes confirmadas bajo umbral en el último chequeo.</p>"}
+    <h2>🚨 Alertas activas bajo umbral</h2>
+    ${flightDealCards || mainDealCards ? `${flightDealCards}${mainDealCards}` : "<p>No hay bajas confirmadas bajo umbral en el último chequeo.</p>"}
     <h2>✈️ Vuelos monitoreados</h2>
-    ${flightSections || "<p>Cargando vuelos...</p>"}`
+    ${flightSections || "<p>Cargando vuelos...</p>"}
+    ${mainProductSections ? `<h2>📱 Equipos monitoreados</h2>${mainProductSections}` : ""}`
   );
 }
 
@@ -121,43 +177,15 @@ function renderPanchoHtml() {
     ? new Date(lastResult.finishedAt).toLocaleString("es-CL", { timeZone: "America/Santiago" })
     : "Ejecutando primer chequeo...";
 
-  const sections = (lastResult?.summaryByPhone || [])
-    .map((s) => {
-      const rows = (s.optionsByStoreAndCapacity || [])
-        .slice(0, 12)
-        .map(
-          (o) => `
-          <tr>
-            <td><strong>${escapeHtml(o.store)}</strong></td>
-            <td><strong>${formatCLP(o.specificPrice)}</strong><br><small>${escapeHtml(o.paymentLabel)}</small></td>
-            <td>${formatCLP(o.anyPaymentPrice)}</td>
-            <td><small>${escapeHtml(o.source)}</small></td>
-            <td><a href="${escapeHtml(o.url)}" target="_blank" rel="noreferrer">Ir a tienda</a></td>
-          </tr>`
-        )
-        .join("");
+  const panchoProducts = (lastResult?.summaryByPhone || []).filter(
+    (s) => s.dashboardGroup === "pancho"
+  );
+  const panchoDeals = (lastResult?.deals || []).filter(
+    (d) => d.dashboardGroup === "pancho"
+  );
 
-      return `
-        <h3>🔪 ${escapeHtml(s.name)} <small>(${s.listingsCount} ofertas)</small></h3>
-        <p><small>Umbral alerta: &lt; ${formatCLP(s.thresholds.specificPaymentMax)}</small></p>
-        <table>
-          <thead><tr><th>Tienda</th><th>Mejor precio</th><th>Todo medio</th><th>Fuente</th><th>Link</th></tr></thead>
-          <tbody>${rows || "<tr><td colspan='5'>Sin resultados</td></tr>"}</tbody>
-        </table>`;
-    })
-    .join("");
-
-  const dealCards = (lastResult?.deals || [])
-    .map(
-      (d) => `
-      <div style="border:1px solid #10b981;border-radius:8px;padding:12px;margin-bottom:10px;background:#ecfdf5">
-        <strong>${escapeHtml(d.phoneName)}</strong> — <strong style="color:#047857">${formatCLP(d.dealPrice)}</strong>
-        (ahorro -${formatCLP(d.savingsClp)} / -${d.savingsPct.toFixed(1)}%)<br>
-        Tienda: <strong>${escapeHtml(d.store)}</strong> | Pago: ${escapeHtml(d.paymentMethod)}<br>
-        Stock: ${escapeHtml(d.stockNote)} | <a href="${escapeHtml(d.url)}" target="_blank" rel="noreferrer">Ver publicación</a>
-      </div>`
-    )
-    .join("");
+  const sections = renderProductSections(panchoProducts, "🔪");
+  const dealCards = renderDealCards(panchoDeals);
 
   return renderHtmlLayout(
     "Monitor Wayu — Pancho",
@@ -239,6 +267,6 @@ server.listen(PORT, () => {
       getConfiguredChannels().join(",") || "none"
     })`
   );
-  executeCycle("startup");
+  executeCycle("startup", { seedHistoryOnly: true });
   setInterval(() => executeCycle("interval"), CHECK_INTERVAL_SECONDS * 1000);
 });
