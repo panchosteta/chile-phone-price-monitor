@@ -110,6 +110,80 @@ export const TARGET_PHONES = [
         /\bajustable\b/.test(s)
       );
     }
+  },
+  {
+    id: "galaxy-watch-8-44mm",
+    name: "Samsung Galaxy Watch 8 (44 mm)",
+    kind: "wearable",
+    dashboardGroup: "pancho",
+    fixedCapacity: "44 mm",
+    soloTodoCategoryId: 48,
+    discordWebhookEnv: "DISCORD_WEBHOOK_WAYU",
+    thresholds: {
+      specificPaymentMax: 265990,
+      anyPaymentMax: 265990
+    },
+    minPlausiblePrice: 120000,
+    soloTodoSearches: ["Galaxy Watch8 44mm", "Galaxy Watch 8 44mm"],
+    directSearches: ["galaxy watch 8 44mm"],
+    knastaSearches: ["galaxy watch 8 44mm", "galaxy watch8 44mm"],
+    matchesTitle(text) {
+      const s = normalize(text);
+      return (
+        /\bwatch\s*8\b/.test(s) &&
+        /\b44\s*mm\b/.test(s) &&
+        !/\b(40\s*mm|46\s*mm|classic|ultra|correa|pulsera|malla|brazalete|protector|carcasa|mica|vidrio|cargador|cable)\b/.test(s)
+      );
+    }
+  },
+  {
+    id: "galaxy-watch-9-44mm",
+    name: "Samsung Galaxy Watch 9 (44 mm)",
+    kind: "wearable",
+    dashboardGroup: "pancho",
+    fixedCapacity: "44 mm",
+    soloTodoCategoryId: 48,
+    discordWebhookEnv: "DISCORD_WEBHOOK_WAYU",
+    thresholds: {
+      specificPaymentMax: 300990,
+      anyPaymentMax: 300990
+    },
+    minPlausiblePrice: 150000,
+    soloTodoSearches: ["Galaxy Watch9 44mm", "Galaxy Watch 9 44mm"],
+    directSearches: ["galaxy watch 9 44mm"],
+    knastaSearches: ["galaxy watch 9 44mm", "galaxy watch9 44mm"],
+    matchesTitle(text) {
+      const s = normalize(text);
+      return (
+        /\bwatch\s*9\b/.test(s) &&
+        /\b44\s*mm\b/.test(s) &&
+        !/\b(40\s*mm|46\s*mm|classic|ultra|correa|pulsera|malla|brazalete|protector|carcasa|mica|vidrio|cargador|cable)\b/.test(s)
+      );
+    }
+  },
+  {
+    id: "galaxy-buds-4",
+    name: "Samsung Galaxy Buds 4 (Clásicos)",
+    kind: "audio",
+    dashboardGroup: "pancho",
+    fixedCapacity: "Clásicos (SM-R540)",
+    soloTodoCategoryId: 50,
+    discordWebhookEnv: "DISCORD_WEBHOOK_WAYU",
+    thresholds: {
+      specificPaymentMax: 127537,
+      anyPaymentMax: 127537
+    },
+    minPlausiblePrice: 70000,
+    soloTodoSearches: ["Galaxy Buds4", "Galaxy Buds 4"],
+    directSearches: ["galaxy buds 4"],
+    knastaSearches: ["galaxy buds 4", "galaxy buds4"],
+    matchesTitle(text) {
+      const s = normalize(text);
+      return (
+        /\bgalaxy\s*buds\s*4\b/.test(s) &&
+        !/\b(pro|fe|lite|active|redmi|xiaomi|jbl|tecno|carcasa|funda|estuche|almohadilla|cargador|cable)\b/.test(s)
+      );
+    }
   }
 ];
 

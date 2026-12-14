@@ -188,16 +188,16 @@ function renderPanchoHtml() {
   const dealCards = renderDealCards(panchoDeals);
 
   return renderHtmlLayout(
-    "Monitor Wayu — Pancho",
-    `<h1>🔪 Monitor de Precios Wayu</h1>
+    "Monitor Wayu + Samsung — Pancho",
+    `<h1>🔪 Monitor de Precios — Wayu, Galaxy Watch y Buds 4</h1>
     <p>
       <strong>Último chequeo:</strong> ${escapeHtml(updated)} (chequeo #${runCount})<br>
       <strong>Intervalo:</strong> cada ${CHECK_INTERVAL_SECONDS}s
     </p>
-    <h2>🚨 Alertas Wayu activas bajo umbral</h2>
-    ${dealCards || "<p>No hay bajas de Wayu confirmadas bajo umbral en el último chequeo.</p>"}
+    <h2>🚨 Alertas activas bajo umbral</h2>
+    ${dealCards || "<p>No hay bajas confirmadas bajo umbral en el último chequeo.</p>"}
     <h2>📊 Comparativa por tienda</h2>
-    ${sections || "<p>Cargando productos Wayu...</p>"}`
+    ${sections || "<p>Cargando productos...</p>"}`
   );
 }
 
