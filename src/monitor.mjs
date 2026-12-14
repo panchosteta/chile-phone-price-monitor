@@ -20,6 +20,9 @@ function normalizeStoreGroup(store = "") {
   if (s.includes("maconline")) return "MacOnline";
   if (s.includes("mercado libre")) return "Mercado Libre";
   if (s.includes("movistar")) return "Movistar";
+  if (s.includes("samsung estudiantes")) return "Samsung Estudiantes";
+  if (s.includes("samsung alianzas")) return "Samsung Alianzas";
+  if (s.includes("samsung members")) return "Samsung Members";
   if (s.includes("samsung")) return "Samsung Chile";
   if (s.includes("abc")) return "ABC / AbcDin";
   if (s.includes("entel")) return "Entel";

@@ -119,9 +119,13 @@ export const TARGET_PHONES = [
     fixedCapacity: "44 mm",
     soloTodoCategoryId: 48,
     discordWebhookEnv: "DISCORD_WEBHOOK_WAYU",
+    samsungSkus: [
+      { sku: "SM-L330NDAACHO", color: "Graphite" },
+      { sku: "SM-L330NZSACHO", color: "Silver" }
+    ],
     thresholds: {
-      specificPaymentMax: 265990,
-      anyPaymentMax: 265990
+      specificPaymentMax: 263990,
+      anyPaymentMax: 263990
     },
     minPlausiblePrice: 120000,
     soloTodoSearches: ["Galaxy Watch8 44mm", "Galaxy Watch 8 44mm"],
@@ -144,6 +148,10 @@ export const TARGET_PHONES = [
     fixedCapacity: "44 mm",
     soloTodoCategoryId: 48,
     discordWebhookEnv: "DISCORD_WEBHOOK_WAYU",
+    samsungSkus: [
+      { sku: "SM-L350NZKACHO", color: "Black" },
+      { sku: "SM-L350NZSACHO", color: "Silver" }
+    ],
     thresholds: {
       specificPaymentMax: 300990,
       anyPaymentMax: 300990
@@ -169,6 +177,10 @@ export const TARGET_PHONES = [
     fixedCapacity: "Clásicos (SM-R540)",
     soloTodoCategoryId: 50,
     discordWebhookEnv: "DISCORD_WEBHOOK_WAYU",
+    samsungSkus: [
+      { sku: "SM-R540NZKACHO", color: "Negro / Black" },
+      { sku: "SM-R540NZWACHO", color: "Blanco / White" }
+    ],
     thresholds: {
       specificPaymentMax: 127537,
       anyPaymentMax: 127537

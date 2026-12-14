@@ -561,6 +561,78 @@ export async function refreshDirectProductPrices(phone, listings) {
   );
 }
 
+const SAMSUNG_MULTISTORES = [
+  { slug: "members", label: "Samsung Members" },
+  { slug: "estudiantes_chile", label: "Samsung Estudiantes" },
+  { slug: "alianzas", label: "Samsung Alianzas" }
+];
+
+const SAMSUNG_CACHE_TTL_MS = 10 * 60 * 1000;
+const samsungCache = new Map();
+
+let samsungQueue = Promise.resolve();
+function runInSamsungQueue(fn) {
+  const next = samsungQueue.then(fn, fn);
+  samsungQueue = next.catch(() => {});
+  return next;
+}
+
+/**
+ * Samsung Chile Multistore direct parser (Members, Estudiantes, Alianzas/Empresas)
+ * Cached 10 min per product and serialized to stay lightweight on Render Free 0.1 CPU.
+ */
+export async function fetchSamsungMultistoreDirect(phone) {
+  if (!phone.samsungSkus?.length) return [];
+
+  const cached = samsungCache.get(phone.id);
+  if (cached && Date.now() - cached.fetchedAt < SAMSUNG_CACHE_TTL_MS) {
+    return cached.listings.map((x) => ({ ...x }));
+  }
+
+  return runInSamsungQueue(async () => {
+    const listings = [];
+    for (const { sku, color } of phone.samsungSkus) {
+      for (const ms of SAMSUNG_MULTISTORES) {
+        const url = `https://www.samsung.com/cl/multistore/${ms.slug}/feature.${sku}/`;
+        try {
+          const res = await fetchDirect(url, 14000);
+          if (!res.ok) continue;
+          const html = await res.text();
+          const pm = html.match(/"price"\s*:\s*"(\d{5,7})"/);
+          const price = parseClpNumber(pm?.[1]);
+          if (!price || price < phone.minPlausiblePrice) continue;
+          const outOfStock = /"stockStatus"\s*:\s*"outOfStock"|"inStock"\s*:\s*false/i.test(html);
+          if (outOfStock) continue;
+
+          listings.push({
+            phoneId: phone.id,
+            phoneName: phone.name,
+            source: `${ms.label} Directo`,
+            isDirect: true,
+            store: ms.label,
+            title: `${phone.name} (${color}) [${sku}]`,
+            capacity: phone.fixedCapacity || "Estándar",
+            color,
+            specificPrice: price,
+            anyPaymentPrice: price,
+            stockConfirmed: true,
+            stockNote: `Disponible (${ms.label} directo)`,
+            url,
+            updatedAt: new Date().toISOString()
+          });
+        } catch {
+          // Non-fatal; skip slow SKU/portal and continue
+        }
+      }
+    }
+
+    if (listings.length > 0) {
+      samsungCache.set(phone.id, { fetchedAt: Date.now(), listings });
+    }
+    return listings.map((x) => ({ ...x }));
+  });
+}
+
 export async function fetchAllDirectForPhone(phone) {
   const results = [];
   const errors = [];
@@ -569,7 +641,8 @@ export async function fetchAllDirectForPhone(phone) {
     ["Falabella Directo", fetchFalabellaDirect(phone)],
     ["Paris Directo", fetchParisDirect(phone)],
     ["Hites Directo", fetchHitesDirect(phone)],
-    ["MacOnline Directo", fetchMacOnlineDirect(phone)]
+    ["MacOnline Directo", fetchMacOnlineDirect(phone)],
+    ["Samsung Multistore Directo", fetchSamsungMultistoreDirect(phone)]
   ];
 
   const settled = await Promise.allSettled(tasks.map(([, p]) => p));
