@@ -159,7 +159,7 @@ function renderFlightsHtml() {
 
   return renderHtmlLayout(
     "Monitor de Vuelos y Equipos — Chile",
-    `<h1>✈️ Monitor de Vuelos + 📱 Xiaomi 18 Pro / Pro Max</h1>
+    `<h1>✈️ Monitor de Vuelos + 📱 Xiaomi 17 Ultra / 18 Pro / Pro Max</h1>
     <p>
       <strong>Último chequeo:</strong> ${escapeHtml(updated)} (chequeo #${runCount})<br>
       <strong>Intervalo:</strong> equipos cada ${CHECK_INTERVAL_SECONDS}s · vuelos cada ${Number(process.env.FLIGHT_CHECK_INTERVAL_MINUTES || 30)} min

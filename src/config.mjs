@@ -40,6 +40,26 @@ export const TARGET_PHONES = [
     }
   },
   {
+    id: "xiaomi-17-ultra",
+    name: "Xiaomi 17 Ultra",
+    kind: "phone",
+    dashboardGroup: "main",
+    soloTodoCategoryId: 6,
+    discordWebhookEnv: "DISCORD_WEBHOOK_URL",
+    thresholds: {
+      specificPaymentMax: 950000,
+      anyPaymentMax: 950000
+    },
+    minPlausiblePrice: 500000,
+    soloTodoSearches: ["Xiaomi 17 Ultra"],
+    directSearches: ["xiaomi 17 ultra"],
+    knastaSearches: ["xiaomi 17 ultra", "xiaomi 17 ultra 1tb"],
+    matchesTitle(text) {
+      const s = normalize(text);
+      return /\bxiaomi\s*17\s*ultra\b/.test(s) || (/\b17\s*ultra\b/.test(s) && /\bxiaomi\b/.test(s));
+    }
+  },
+  {
     id: "wayu-santoku-pakka-tokai",
     name: "Wayu — Cuchillo Santoku Pakka Tokai",
     kind: "home",
