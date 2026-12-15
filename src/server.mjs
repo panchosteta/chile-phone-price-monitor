@@ -205,6 +205,11 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
 
   if (url.pathname === "/health") {
+    if (req.method === "HEAD") {
+      res.writeHead(200);
+      res.end();
+      return;
+    }
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(
       JSON.stringify({
@@ -267,6 +272,7 @@ server.listen(PORT, () => {
       getConfiguredChannels().join(",") || "none"
     })`
   );
-  executeCycle("startup", { seedHistoryOnly: true });
+  // Delay initial heavy scrape by 2s so /health responds immediately on cold start
+  setTimeout(() => executeCycle("startup", { seedHistoryOnly: true }), 2000);
   setInterval(() => executeCycle("interval"), CHECK_INTERVAL_SECONDS * 1000);
 });
