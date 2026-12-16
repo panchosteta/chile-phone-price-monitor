@@ -7,8 +7,8 @@ export const TARGET_PHONES = [
     soloTodoCategoryId: 6,
     discordWebhookEnv: "DISCORD_WEBHOOK_URL",
     thresholds: {
-      specificPaymentMax: 1300000,
-      anyPaymentMax: 1300000
+      specificPaymentMax: 1200000,
+      anyPaymentMax: 1200000
     },
     minPlausiblePrice: 500000,
     soloTodoSearches: ["Xiaomi 18 Pro Max"],
@@ -27,8 +27,8 @@ export const TARGET_PHONES = [
     soloTodoCategoryId: 6,
     discordWebhookEnv: "DISCORD_WEBHOOK_URL",
     thresholds: {
-      specificPaymentMax: 1300000,
-      anyPaymentMax: 1300000
+      specificPaymentMax: 1200000,
+      anyPaymentMax: 1200000
     },
     minPlausiblePrice: 500000,
     soloTodoSearches: ["Xiaomi 18 Pro"],

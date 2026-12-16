@@ -2,27 +2,58 @@ import { formatCLP } from "./config.mjs";
 import { formatDealText } from "./evaluator.mjs";
 import { formatFlightDealText } from "./flights.mjs";
 
-const COOLDOWN_MS = Number(process.env.ALERT_COOLDOWN_HOURS || 12) * 60 * 60 * 1000;
+// 0 = never re-alert the same price; only re-alert when the price drops strictly lower
+const REPEAT_SAME_PRICE_MS =
+  Number(process.env.ALERT_REPEAT_SAME_PRICE_HOURS || 0) * 60 * 60 * 1000;
 
-// In-memory deduplication: key -> { lastPrice, lastAlertedAt }
+// In-memory deduplication: canonicalKey -> { lastPrice, lastAlertedAt }
 const alertHistory = new Map();
 
+function normalizeStoreForDedup(store = "") {
+  const s = String(store).toLowerCase();
+  if (s.includes("falabella")) return "falabella";
+  if (s.includes("paris")) return "paris";
+  if (s.includes("lider")) return "lider";
+  if (s.includes("ripley")) return "ripley";
+  if (s.includes("maconline")) return "maconline";
+  if (s.includes("mercado libre")) return "mercadolibre";
+  if (s.includes("movistar")) return "movistar";
+  if (s.includes("samsung estudiantes")) return "samsung-estudiantes";
+  if (s.includes("samsung alianzas")) return "samsung-alianzas";
+  if (s.includes("samsung members")) return "samsung-members";
+  if (s.includes("samsung")) return "samsung";
+  if (s.includes("abc")) return "abc";
+  if (s.includes("hites")) return "hites";
+  if (s.includes("entel")) return "entel";
+  if (s.includes("claro")) return "claro";
+  if (s.includes("easy")) return "easy";
+  return s.trim();
+}
+
+// Key by (product + canonical store + payment mode), ignoring URL slug drift and duplicate colors
 function dealKey(deal) {
-  return `${deal.phoneId}|${deal.store.toLowerCase()}|${deal.url.toLowerCase()}|${deal.matchedMode}`;
+  return `${deal.phoneId}|${normalizeStoreForDedup(deal.store)}|${deal.matchedMode}`;
 }
 
 export function filterNewOrLowerDeals(deals, { force = false } = {}) {
   const now = Date.now();
-  const toAlert = [];
-
+  // First collapse multiple URLs/colors for the same (product + store + paymentMode) to the cheapest one
+  const bestPerKey = new Map();
   for (const deal of deals) {
     const key = dealKey(deal);
+    const existing = bestPerKey.get(key);
+    if (!existing || deal.dealPrice < existing.dealPrice) {
+      bestPerKey.set(key, deal);
+    }
+  }
+
+  const toAlert = [];
+  for (const [key, deal] of bestPerKey.entries()) {
     const prev = alertHistory.get(key);
+    const repeatExpired =
+      REPEAT_SAME_PRICE_MS > 0 && prev && now - prev.lastAlertedAt >= REPEAT_SAME_PRICE_MS;
     const shouldAlert =
-      force ||
-      !prev ||
-      deal.dealPrice < prev.lastPrice ||
-      now - prev.lastAlertedAt >= COOLDOWN_MS;
+      force || !prev || deal.dealPrice < prev.lastPrice || repeatExpired;
 
     if (shouldAlert) {
       toAlert.push(deal);
@@ -35,8 +66,10 @@ export function filterNewOrLowerDeals(deals, { force = false } = {}) {
 export function markDealsAlerted(deals) {
   const now = Date.now();
   for (const deal of deals) {
-    alertHistory.set(dealKey(deal), {
-      lastPrice: deal.dealPrice,
+    const key = dealKey(deal);
+    const prev = alertHistory.get(key);
+    alertHistory.set(key, {
+      lastPrice: prev ? Math.min(prev.lastPrice, deal.dealPrice) : deal.dealPrice,
       lastAlertedAt: now
     });
   }
@@ -260,11 +293,10 @@ export function filterNewOrLowerFlightDeals(deals, { force = false } = {}) {
   for (const deal of deals) {
     const key = flightDealKey(deal);
     const prev = alertHistory.get(key);
+    const repeatExpired =
+      REPEAT_SAME_PRICE_MS > 0 && prev && now - prev.lastAlertedAt >= REPEAT_SAME_PRICE_MS;
     const shouldAlert =
-      force ||
-      !prev ||
-      deal.price < prev.lastPrice ||
-      now - prev.lastAlertedAt >= COOLDOWN_MS;
+      force || !prev || deal.price < prev.lastPrice || repeatExpired;
     if (shouldAlert) toAlert.push(deal);
   }
   return toAlert;
